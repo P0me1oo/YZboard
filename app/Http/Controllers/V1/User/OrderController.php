@@ -119,18 +119,19 @@ class OrderController extends Controller
     {
         $input = $request->validate([
             'trade_no' => 'required|string|max:64',
-            'method' => 'nullable|integer|min:0',
             'token' => 'nullable|string|max:255',
         ]);
         $tradeNo = $input['trade_no'];
-        [$order, $paymentService] = DB::transaction(function () use ($request, $input, $tradeNo) {
+        [$order, $paymentService] = DB::transaction(function () use ($request, $tradeNo) {
             $order = Order::where('trade_no', $tradeNo)->where('user_id', $request->user()->id)
                 ->where('status', Order::STATUS_PENDING)->lockForUpdate()->first();
             if (!$order) throw new ApiException(__('Order does not exist or has been paid'));
             if ($order->total_amount < 0) throw new ApiException(__('Order amount is invalid'));
             if ($order->total_amount == 0) return [$order, null];
 
-            $payment = Payment::find($input['method'] ?? 0);
+            // 余额或优惠全额抵扣无需支付通道，也兼容旧主题提交的字符串空值。
+            $paymentInput = $request->validate(['method' => 'nullable|integer|min:0']);
+            $payment = Payment::find($paymentInput['method'] ?? 0);
             if (!$payment || !$payment->enable || $payment->payment === 'MGate') {
                 throw new ApiException(__('Payment method is not available'));
             }

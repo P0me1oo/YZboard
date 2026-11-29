@@ -130,6 +130,104 @@ class OrderServiceConcurrencyTest extends TestCase
         $this->assertNull(User::findOrFail($user->id)->plan_id);
     }
 
+    #[DataProvider('zeroAmountCheckoutRequests')]
+    public function test_balance_funded_order_opens_without_payment_methods(array $input, bool $form): void
+    {
+        $user = $this->makeUser(['balance' => 1500]);
+        $plan = $this->makePlan();
+        Sanctum::actingAs($user);
+        $this->assertDatabaseCount('v2_payment', 0);
+
+        $tradeNo = $this->postJson('/api/v1/user/order/save', [
+            'plan_id' => $plan->id,
+            'period' => 'month_price',
+        ])->assertOk()->json('data');
+        $order = Order::where('trade_no', $tradeNo)->firstOrFail();
+        $this->assertSame(0, $order->total_amount);
+        $this->assertSame(1100, $order->balance_amount);
+        $this->assertSame(400, $user->fresh()->balance);
+
+        $payload = ['trade_no' => $tradeNo, ...$input];
+        $response = $form
+            ? $this->withHeader('Accept', 'application/json')->post('/api/v1/user/order/checkout', $payload)
+            : $this->postJson('/api/v1/user/order/checkout', $payload);
+        $response->assertOk()->assertJson(['type' => -1, 'data' => true]);
+        $this->assertSame(Order::STATUS_COMPLETED, $order->fresh()->status);
+        $this->assertSame($plan->id, $user->fresh()->plan_id);
+        $this->assertSame(400, $user->fresh()->balance);
+        $this->assertNull($order->fresh()->payment_id);
+
+        $expiry = $user->fresh()->expired_at;
+        $this->postJson('/api/v1/user/order/checkout', ['trade_no' => $tradeNo])->assertStatus(400);
+        $this->assertSame($expiry, $user->fresh()->expired_at);
+        $this->assertSame(400, $user->fresh()->balance);
+        $this->assertSame(1, $user->fresh()->reset_count);
+    }
+
+    public static function zeroAmountCheckoutRequests(): array
+    {
+        return [
+            'omitted' => [[], false],
+            'json null' => [['method' => null], false],
+            'form null from legacy theme' => [['method' => 'null'], true],
+            'form undefined from legacy theme' => [['method' => 'undefined'], true],
+            'unused gateway' => [['method' => 999999], false],
+        ];
+    }
+
+    #[DataProvider('invalidPaymentMethods')]
+    public function test_partial_balance_order_still_requires_a_payment_method(array $input, int $status): void
+    {
+        $user = $this->makeUser(['balance' => 500]);
+        $plan = $this->makePlan();
+        Sanctum::actingAs($user);
+        $tradeNo = $this->postJson('/api/v1/user/order/save', [
+            'plan_id' => $plan->id,
+            'period' => 'month_price',
+        ])->assertOk()->json('data');
+        $order = Order::where('trade_no', $tradeNo)->firstOrFail();
+
+        $this->postJson('/api/v1/user/order/checkout', [
+            'trade_no' => $tradeNo,
+            'total_amount' => 0,
+            ...$input,
+        ])->assertStatus($status);
+
+        $this->assertSame(Order::STATUS_PENDING, $order->fresh()->status);
+        $this->assertSame(600, $order->fresh()->total_amount);
+        $this->assertSame(500, $order->fresh()->balance_amount);
+        $this->assertNull($order->fresh()->paid_at);
+        $this->assertNull($user->fresh()->plan_id);
+        $this->assertSame(0, $user->fresh()->balance);
+    }
+
+    public static function invalidPaymentMethods(): array
+    {
+        return [
+            'omitted' => [[], 400],
+            'null' => [['method' => null], 400],
+            'text null' => [['method' => 'null'], 422],
+            'negative' => [['method' => -1], 422],
+            'array' => [['method' => [1]], 422],
+            'unknown gateway' => [['method' => 999999], 400],
+        ];
+    }
+
+    public function test_zero_amount_checkout_cannot_activate_another_users_order(): void
+    {
+        $owner = $this->makeUser();
+        $order = $this->makeOrder($owner, $this->makePlan());
+        Sanctum::actingAs($this->makeUser());
+
+        $this->postJson('/api/v1/user/order/checkout', [
+            'trade_no' => $order->trade_no,
+            'method' => 'null',
+        ])->assertStatus(400);
+
+        $this->assertSame(Order::STATUS_PENDING, $order->fresh()->status);
+        $this->assertNull($owner->fresh()->plan_id);
+    }
+
     public function test_paid_only_opens_once_when_callbacks_use_stale_order_models(): void
     {
         $user = $this->makeUser();

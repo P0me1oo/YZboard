@@ -1,0 +1,121 @@
+{
+  "conclusion": "success",
+  "headSha": "6a30c0e785199dd13fb14609570eceb9ca2f113e",
+  "jobs": [
+    {
+      "completedAt": "2026-11-29T10:59:22Z",
+      "conclusion": "success",
+      "databaseId": 141319915746,
+      "name": "SQLite、MariaDB 11.4 与管理端资源",
+      "startedAt": "2026-11-29T10:53:20Z",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Initialize containers",
+          "number": 2,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "检出待验证源码",
+          "number": 3,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "配置与生产镜像一致的 PHP 版本",
+          "number": 4,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "安装测试依赖",
+          "number": 5,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "SQLite 完整回归",
+          "number": 6,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "配置 MariaDB 并发测试前提",
+          "number": 7,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "MariaDB 严格分组完整回归",
+          "number": 8,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "配置管理端测试环境",
+          "number": 9,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "验证管理端产物",
+          "number": 10,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post 配置管理端测试环境",
+          "number": 18,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post 检出待验证源码",
+          "number": 19,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Stop containers",
+          "number": 20,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 21,
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/P0me1oo/YZboard/actions/runs/46253825855/job/141319915746"
+    }
+  ],
+  "status": "completed",
+  "url": "https://github.com/P0me1oo/YZboard/actions/runs/46253825855",
+  "test_results": {
+    "sqlite": {
+      "tests": 2046,
+      "assertions": 36841,
+      "skipped": 14
+    },
+    "mariadb_11_4_8": {
+      "tests": 2046,
+      "assertions": 36869,
+      "skipped": 0
+    },
+    "admin_dist": {
+      "tests": 5,
+      "passed": 5,
+      "failed": 0
+    }
+  },
+  "full_regression": "success after deployment"
+}

@@ -1,0 +1,69 @@
+{
+  "version": "2.32.2",
+  "source": "6a30c0e785199dd13fb14609570eceb9ca2f113e",
+  "theme_version": "0.4.1",
+  "theme_source": "17946b0358f51063bad5e5b98403f2b76623b1ae",
+  "server": "Solid-US LA",
+  "deployed_at": "2026-11-29T18:51:56+08:00",
+  "switch_seconds": 3.9,
+  "runtime_files_updated": 32,
+  "baseline_files_checked": 1244,
+  "services_active": true,
+  "automatic_restarts": 0,
+  "horizon_running": true,
+  "api_http": 200,
+  "admin_http": 200,
+  "websocket_without_auth": 401,
+  "theme_public_browser_checks": {
+    "yuzu-cloud.cyou": {
+      "status": 200,
+      "version": "v0.4.1",
+      "name": "Yuzu Network",
+      "page_errors": []
+    },
+    "yuzu-cloud.bond": {
+      "status": 200,
+      "version": "v0.4.1",
+      "name": "Yuzu Network",
+      "page_errors": []
+    }
+  },
+  "environment_preserved": true,
+  "theme_configuration_and_images_preserved": true,
+  "migrations_before": 153,
+  "migrations_after": 154,
+  "users_before": 61,
+  "users_after": 61,
+  "orders_before": 68,
+  "orders_after": 68,
+  "machines": 48,
+  "fresh_machines": 47,
+  "failed_jobs_before": 714,
+  "failed_jobs_after": 714,
+  "new_error_logs": 0,
+  "original_order_not_modified": true,
+  "rollback_version": "2.30.2",
+  "deployment_directory": "/root/yzboard-deployments/2.32.2",
+  "docker_published": false,
+  "agent_upgraded": false,
+  "ci_run": 46253825855,
+  "ci_order": "after deployment per user instruction",
+  "test_results": {
+    "sqlite": {
+      "tests": 2046,
+      "assertions": 36841,
+      "skipped": 14
+    },
+    "mariadb_11_4_8": {
+      "tests": 2046,
+      "assertions": 36869,
+      "skipped": 0
+    },
+    "admin_dist": {
+      "tests": 5,
+      "passed": 5,
+      "failed": 0
+    }
+  },
+  "full_regression": "success after deployment"
+}

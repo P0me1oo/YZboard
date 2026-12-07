@@ -48,14 +48,18 @@ class TrafficResetService
         $oldTotal = $oldUpload + $oldDownload;
 
         $nextResetTime = $this->calculateNextResetTime($user);
-
-        $user->fill([
+        $resetData = [
           'u' => 0,
           'd' => 0,
           'last_reset_at' => time(),
           'reset_count' => $user->reset_count + 1,
           'next_reset_at' => $nextResetTime ? $nextResetTime->timestamp : null,
-        ]);
+        ];
+        if (!array_key_exists('transfer_enable', $pending) && $user->plan && $user->plan->transfer_enable !== null) {
+          $resetData['transfer_enable'] = $user->plan->transfer_enable * 1073741824;
+        }
+
+        $user->fill($resetData);
         if (!$user->saveOrFail()) throw new \RuntimeException('用户流量重置保存失败');
 
         $this->recordResetLog($user, [

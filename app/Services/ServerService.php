@@ -61,6 +61,7 @@ class ServerService
             ->when(!LoadBalancerService::agentCompatible($machine), fn ($query) => $query->whereNull('balancer_role')
                 ->where(fn ($node) => $node->whereNull('relay_pool_id')->orWhere('type', '!=', 'wireguard')))
             ->orderBy('sort', 'ASC')
+            ->orderBy('id')
             ->get();
     }
 

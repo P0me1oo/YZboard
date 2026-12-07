@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Services\Plugin\HookManager;
+use App\Services\SubscriptionServerName;
 
 abstract class AbstractProtocol
 {
@@ -64,6 +65,7 @@ abstract class AbstractProtocol
         $this->userAgent = $userAgent;
         $this->protocolRequirements = $this->normalizeProtocolRequirements($this->protocolRequirements);
         $this->servers = HookManager::filter('protocol.servers.filtered', $this->filterServersByVersion());
+        $this->servers = SubscriptionServerName::makeUnique($this->servers);
     }
 
     /**

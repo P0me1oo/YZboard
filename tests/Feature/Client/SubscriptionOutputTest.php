@@ -137,6 +137,31 @@ class SubscriptionOutputTest extends TestCase
         $this->assertStringContainsString(rawurlencode('香港 01｜3×'), base64_decode($this->subscription($user, 'general')));
     }
 
+    public function test_duplicate_node_names_use_superscripts_in_subscription_output(): void
+    {
+        $user = $this->user();
+        $original = [...array_fill(0, 3, '香港 01'), ...array_fill(0, 9, '日本 02'), '日本 02²'];
+        $nodes = [];
+        foreach ($original as $index => $name) {
+            $nodes[] = $this->node(['name' => $name, 'sort' => $index]);
+        }
+
+        $expected = ['香港 01', '香港 01²', '香港 01³', '日本 02', '日本 02³', '日本 02⁴',
+            '日本 02⁵', '日本 02⁶', '日本 02⁷', '日本 02⁸', '日本 02⁹', '日本 02¹⁰', '日本 02²'];
+        $yaml = Yaml::parse($this->subscription($user, 'clashmeta'));
+        $this->assertSame($expected, array_column($yaml['proxies'], 'name'));
+        $this->assertSame($expected, $yaml['proxy-groups'][0]['proxies']);
+
+        $json = json_decode($this->subscription($user, 'sing-box'), true);
+        $this->assertSame($expected, array_column(array_slice($json['outbounds'], 1), 'tag'));
+        $this->assertSame($expected, $json['outbounds'][0]['outbounds']);
+
+        $uris = base64_decode($this->subscription($user, 'general'));
+        preg_match_all('/#([^\r\n]+)/', $uris, $matches);
+        $this->assertSame($expected, array_map('rawurldecode', $matches[1]));
+        $this->assertSame($original, array_map(fn (Server $node) => $node->fresh()->name, $nodes));
+    }
+
     public function test_information_rows_and_filters_do_not_receive_node_decorations(): void
     {
         $user = $this->user();

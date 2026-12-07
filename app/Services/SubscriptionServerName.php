@@ -4,7 +4,43 @@ namespace App\Services;
 
 class SubscriptionServerName
 {
+    private const SUPERSCRIPT_DIGITS = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
+
     private static ?array $countryRules = null;
+
+    public static function makeUnique(array $servers): array
+    {
+        // 预留已有名称，避免生成的序号占用后面节点的原名。
+        $usedNames = array_fill_keys(array_column($servers, 'name'), true);
+        $nextNumbers = [];
+        foreach ($servers as $index => $server) {
+            $name = $server['name'] ?? null;
+            if ($name === null) {
+                continue;
+            }
+            if (!isset($nextNumbers[$name])) {
+                $nextNumbers[$name] = 2;
+                continue;
+            }
+
+            $number = $nextNumbers[$name];
+            do {
+                $candidate = self::withSequence($name, $number);
+                $number++;
+            } while (isset($usedNames[$candidate]));
+
+            $servers[$index]['name'] = $candidate;
+            $usedNames[$candidate] = true;
+            $nextNumbers[$name] = $number;
+        }
+
+        return $servers;
+    }
+
+    public static function withSequence(string $name, int $number): string
+    {
+        return $name . strtr((string) $number, self::SUPERSCRIPT_DIGITS);
+    }
 
     /** 只处理订阅输出名称，不改节点原名或计费倍率。 */
     public static function format(string $name, mixed $rate, bool $showFlag, bool $showRate): string

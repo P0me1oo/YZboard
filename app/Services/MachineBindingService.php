@@ -17,9 +17,14 @@ class MachineBindingService
                 'token_hash' => hash('sha256', $machine->token),
                 'deleted_at' => now(),
             ]);
-            Server::where('machine_id', $id)->update(['machine_id' => null]);
+            $nodes = Server::where('machine_id', $id);
+            $nodeIds = $nodes->pluck('id')->all();
+            $nodes->update(['machine_id' => null]);
             $machine->delete();
             NodeRuntimeMetadata::invalidate(Server::class);
+            if ($nodeIds !== []) {
+                DB::afterCommit(fn () => RelayFirewallService::notifyEntryLandings($nodeIds));
+            }
         }, 3);
     }
 

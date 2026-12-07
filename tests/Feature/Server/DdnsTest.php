@@ -119,7 +119,6 @@ class DdnsTest extends TestCase
         $this->assertSame('landing.ddns.example.com', $children[$landing->id]['address']);
         $this->assertSame('192.0.2.20', $children[$landing->id]['resolved_address']);
         $this->assertSame('192.0.2.20', \App\Services\SchedulingProbeService::target($landing)['address']);
-        $this->assertSame('192.0.2.20', \App\Services\RelayFirewallService::targets($entry)[0]['address']);
         $this->assertSame(0, DdnsAlias::where('binding_id', $binding->id)->count());
         $landing->update(['host' => '192.0.2.21']); $this->assertTrue($this->sync());
         $this->assertSame('192.0.2.21', DdnsService::landingEndpoint($landing)['resolved_address']);

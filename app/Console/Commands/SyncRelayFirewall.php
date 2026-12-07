@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 class SyncRelayFirewall extends Command
 {
     protected $signature = 'relay:sync-firewall';
-    protected $description = '重新核对中转落地的前置出口来源';
+    protected $description = '同步中转落地的认证公网来源名单';
 
     public function handle(): int
     {

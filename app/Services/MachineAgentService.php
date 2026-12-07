@@ -103,6 +103,7 @@ class MachineAgentService
                 'last_seen_at' => max((int) $machine->last_seen_at, time()),
             ])->saveQuietly();
             DdnsService::machineAddressChanged((int) $machine->id, $previous, $runtime);
+            RelayFirewallService::machineAddressChanged((int) $machine->id, $previous, $runtime);
             return $operation && in_array($operation['status'], ['pending', 'running'], true) ? $operation : null;
         });
     }
@@ -118,10 +119,12 @@ class MachineAgentService
         }
         DB::transaction(function () use ($authenticated, $ip) {
             $machine = ServerMachine::whereKey($authenticated->id)->lockForUpdate()->firstOrFail();
+            abort_unless($machine->is_active && hash_equals($machine->token, $authenticated->token), 403);
             $before = $machine->agent_runtime ?? [];
             $runtime = self::withAddress($before, $ip);
             $machine->forceFill(['agent_runtime' => $runtime])->saveQuietly();
             DdnsService::machineAddressChanged((int) $machine->id, $before, $runtime);
+            RelayFirewallService::machineAddressChanged((int) $machine->id, $before, $runtime);
         });
         return $ip;
     }
@@ -156,10 +159,6 @@ class MachineAgentService
 
     private static function publicIp(?string $ip): ?string
     {
-        // 双栈监听可能把 IPv4 来源写成 ::ffff:a.b.c.d，先还原成 IPv4 再判断。
-        if (is_string($ip) && preg_match('/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i', $ip, $matches)) {
-            $ip = $matches[1];
-        }
-        return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) ? $ip : null;
+        return $ip !== null && filter_var($ip, FILTER_VALIDATE_IP) ? PublicDeviceIp::normalize($ip) : null;
     }
 }

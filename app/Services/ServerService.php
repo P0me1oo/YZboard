@@ -61,7 +61,6 @@ class ServerService
             ->when(!LoadBalancerService::agentCompatible($machine), fn ($query) => $query->whereNull('balancer_role')
                 ->where(fn ($node) => $node->whereNull('relay_pool_id')->orWhere('type', '!=', 'wireguard')))
             ->orderBy('sort', 'ASC')
-            ->orderBy('id')
             ->get();
     }
 
@@ -86,6 +85,7 @@ class ServerService
             ->where('show', true)
             ->where(fn ($query) => $query->where('enabled', true)->orWhereNull('enabled'))
             ->orderBy('sort', 'ASC')
+            ->orderBy('id')
             ->get()
             ->append(['last_check_at', 'last_push_at', 'online', 'is_online', 'available_status', 'cache_key', 'server_key']);
 
@@ -504,11 +504,10 @@ class ServerService
      */
     public static function updateMetrics(Server $node, array $metrics, ?bool $hostMonitoring = null): void
     {
-        if (isset($metrics['relay_egress'])) RelayFirewallService::recordEgress($node, $metrics['relay_egress']);
         // 控制结果和调度处理可能等待或写入配置，随后仍重新读取监控开关。
         if (isset($metrics['operations']) || isset($metrics['scheduling_probes'])) $hostMonitoring = null;
         if (isset($metrics['operations']) && is_array($metrics['operations'])) app(NodeOperations::class)->accept($node, $metrics['operations']);
- if (isset($metrics['scheduling_probes'])) {
+        if (isset($metrics['scheduling_probes'])) {
             if (SchedulingProbeService::accept($node, $metrics['scheduling_probes']) && Cache::add('scheduling:refresh:' . $node->id, true, 10)) app(LandingPoolService::class)->syncForEntry($node);
         }
         $nodeType = strtoupper($node->type);
@@ -849,7 +848,6 @@ class ServerService
             $response['relay'] = $relay;
         }
         if ($targets = SchedulingProbeService::targets($node)) $response['scheduling_targets'] = $targets;
-        $response['relay_egress_targets'] = RelayFirewallService::targets($node);
         if ($nodeType === Server::TYPE_WIREGUARD && !$node->isRelayChild()) {
             $response['wireguard'] = WireGuardService::nodeConfig($node);
         }
